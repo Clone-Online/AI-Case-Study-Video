@@ -1,0 +1,133 @@
+# Cybersecurity case studies
+
+Produce long-form, academic cybersecurity case-study videos from a
+ranked backlog of real incidents: fact-check each episode from
+primary/reliable sources, script and narrate it, render designed
+slides with per-slide citations, verify, and package it ready to
+publish. Optionally, keep a produce-ahead queue: build episodes in
+ranked order when idle, hold them unlisted/private, and release
+exactly one per day at a fixed time in strict ranked order.
+
+## First run: setup interview (no config yet)
+
+If `config.yaml` does not exist next to this skill (or in the user's
+project directory), interview before doing anything else, offer
+sensible defaults, and save answers to `config.yaml`. Never invent
+brand or topic answers. Ask for:
+
+1. **Brand** — parent name, series/division label, exact
+   capitalisation, and spoken pronunciation (phonetic respelling for
+   narration/TTS if the written form would be misread). Display uses
+   the written brand; narration scripts use the pronunciation form.
+2. **Scope** — international or region-focused; sectors/eras to
+   include or exclude; any incident allowed only as a normal episode
+   rather than a local angle.
+3. **Backlog size and ranking** — how many candidates (e.g. 365 for
+   a year of daily releases), ranked by source quality/availability,
+   teaching value, audience hook, and uniqueness of lesson; penalise
+   thin sourcing and sector/era clustering near the top. Each row:
+   rank, incident, year, sector, vague one-line hook (no spoiler
+   figure), primary source types to chase, lesson theme, score, and
+   a thin-sources flag.
+4. **Look** — background/accent/text colours, fonts. Sample-first:
+   show stills/short sample for approval before the first full build
+   and before any later design/audio change.
+5. **Voice** — TTS provider/voice ID, speed, optional fallback.
+   Report any fallback use the same day.
+6. **Disclaimer wording** — research-based framing, not invalidating
+   content for being AI-made. Default on-screen:
+   `RESEARCHED FROM CITED SOURCES • SUMMARISED BY AI — PLEASE VERIFY THE INFORMATION`;
+   spoken/caption equivalents.
+7. **Sting** — licensed royalty-free sting path + attribution line,
+   or none. Never a copyrighted broadcast theme.
+8. **Cadence and release rule** — produce-ahead buffer target (e.g.
+   14 unlisted), production times that avoid other work, one release
+   per day at a fixed time/timezone, strict ranked order (never skip
+   ahead if the next rank is not ready — report the gap).
+9. **Publishing** — optional and user-configured: platform, account,
+   playlist/collection, visibility while queued (unlisted/private).
+   If unset, this skill ends at verified file + package.
+10. **Output directory**, file slug, hashtags/tags conventions,
+    outro call to action.
+
+## Episode standard
+
+- **Academic structure:** opening research/disclaimer card, vague
+  hook, learning objectives, incident/discovery, reported/confirmed
+  methodology, timeline, impact, root-cause analysis
+  (people/process/technology/governance), lessons, discussion
+  questions, conclusion. No episode number label on screen unless
+  the user asks.
+- **Every fact cited:** primary sources preferred (regulator/court/
+  government reports, filings, vendor postmortems), reputable
+  reporting otherwise. Per-slide source bar with a claim-type chip:
+  Confirmed / Reported / Analysis. Attribution, payment, and damage
+  figures that are not officially confirmed stay labelled reported
+  or estimated, with source and as-of date. Unverifiable claims are
+  hedged or removed — never presented as settled.
+- **Frameworks:** MITRE ATT&CK (enterprise or ICS as apt) and/or
+  Cyber Kill Chain only when verified against source reporting (see
+  `verify-framework-codes`); never infer a technique from a malware,
+  victim, or product name alone. Omit unverified lines; never write
+  "unmapped" in public copy.
+- **Title/thumbnail hook:** vague and impactful; do not spoil the
+  exact figure or key number in title/first card if an in-video
+  counter/reveal is the climax. Counters land, and text pulses,
+  exactly when narration speaks the number — not on arrival.
+  Estimated figures shown with currency and "~" where applicable.
+- **Visuals:** AI-generated or properly licensed imagery/icons only
+  (no copyrighted photos, logos, real people, or text baked into
+  generated images); padded text boxes/icon badges; no blank side;
+  slow zoom/pan (Ken Burns), sequential reveals synced to narration,
+  crossfades. Merge related impact cards rather than splitting thin
+  content. Disclaimer band on every slide.
+- **Narration:** professional documentary/newscaster style, key
+  points, not reading slides. Per-section clips; slide held for
+  measured clip duration plus a short silent pause. Reject TTS clips
+  whose reported voice ID differs from requested (silent
+  substitution is a failed attempt).
+- **Package per episode:** fact-check pack (claims table, hedges,
+  framework audit), script, video, thumbnail, and a package file
+  with exact title, description (chapters, references, disclaimer,
+  sting attribution, hashtags), tags, and verification results.
+
+## Produce-ahead queue (optional)
+
+- Keep a queue state file: rank, incident, status
+  (public/unlisted/produced/pending/flagged), title, video URL,
+  publish date. Seed already-published episodes; rest pending in
+  ranked order.
+- Production runs at configured idle times, avoiding other scheduled
+  work. Each run: if another build/upload is in flight, or the
+  unlisted buffer is at target, skip quietly. Otherwise produce the
+  next pending rank fully, verify, upload unlisted/private with
+  thumbnail/collection/description if publishing is configured
+  (duplicate-check by exact title first; never public from a
+  production run), and record the queue.
+- Thin-sourced rows get extra fact-checking; if an episode cannot
+  meet the citation standard, flag it in the queue, move to the next
+  rank for production, and report — do not lower the standard.
+- Release run at the fixed daily time: flip only the next rank in
+  strict order, one per day. If it is not ready, do not skip ahead;
+  report the gap. An owner objection/hold seen before release
+  counts and leaves the episode unlisted. Verify the public URL and
+  title, record the queue, report title + link.
+- Platform sign-in failure: stop that step and report plainly; no
+  scheduler/platform fallback unless the user configured one.
+
+## Verification gate (before queueing/releasing)
+
+- ffprobe: resolution/fps/duration as configured (e.g. 1920×1080,
+  ~8–10 minutes).
+- Frame check per section: sources legible, claim chips, padding,
+  no clipping, disclaimer every slide.
+- Silent pauses between sections at/below −50 dBFS.
+- Sting low under opening only; attribution in description.
+- Outro call to action actually spoken: waveform correlation
+  against that build's fresh outro clip (threshold 0.9, small lag
+  search) plus speech presence. Never claim transcription that was
+  not done.
+- Title/hook contains no spoiled exact figure; estimates hedged;
+  framework codes verified; no "unmapped" in public copy.
+
+Thresholds/helpers: `scripts/video_common.py`.
