@@ -165,3 +165,56 @@ Use `scripts/video_common.py`; do not re-implement these per build.
   rendering.
 - User-review gate addition: counter near-zero at phrase start and
   landed+pulsing at phrase end; lockup matches the approved sample.
+
+## Mandatory viewer-evidence checklist
+
+The 1fps contact sheet is necessary but not sufficient: it cannot see
+sub-second audio sync, pulse landing, or flicker between frames, and a
+bare "gate passed" note proves nothing. Every item is pass/fail with
+evidence recorded in the package (item | PASS/FAIL/N-A+reason |
+timestamps, frame files, measured values, hashes). No evidence =
+FAIL. Any FAIL = do not deliver/upload/publish until fixed,
+re-rendered and re-gated in full.
+
+1. Audio-sync source: sentence-level measured TTS only (interpolation
+   inside the containing sentence); whole-section character-position
+   timing estimates banned (grep build script, zero hits);
+   phrase-exists and sorted-reveal asserts recorded, no silent
+   mid-section fallback.
+2. Counter sync: `assert_sync()` per counter; package lists target,
+   phrase, phrase start/end, fraction at phrase start (<10%) and at
+   phrase end (landed, ~100%, pulse peaks at land); frames at phrase
+   start and end inspected. Never count from card appearance; no
+   front-loaded ease-out.
+3. Reveal instants: frames at every reveal instant (±0.1s) plus
+   phrase start/end — absent before, present after, narration order,
+   no gap-then-fill — on top of 1fps contact sheets per section.
+4. Lockup: approved file/hash compare, never redraw. Render only via
+   the shared helper from config-pinned approved parameters; record
+   helper hash; verify the approved sample file's sha256 before
+   building; compare rendered title/outro/mini lockup crops against
+   the approved sample per placement and record the result.
+5. Overlap/clipping: `assert_no_overlap(boxes, padding=8,
+   canvas=(W,H))` over every badge/chip/card/source-bar/header/
+   footer/disclaimer box on every card/slide before rendering;
+   content-bottom and text-fit asserted, never silently dropped;
+   densest-card frames inspected.
+6. Source/disclaimer legibility at full resolution and phone-size
+   downscale, over any background imagery at zoom start/middle/end;
+   background contains no text/logos/people or fallback recorded.
+7. Reveal order, blank holds and flicker checked across 1fps and
+   reveal-instant frames; hooks complete, no mid-sentence truncation.
+8. Thumbnail/title/description/caption read exactly as published, as
+   a viewer: title length/case, vague hook (no spoiled figure),
+   thumbnail legible at small size or failure recorded, caption
+   structure, sources, chapters matching measured durations,
+   hashtags, music attribution. Short-form cuts gated separately.
+9. Sting/outro/pauses measured: sting intro-only, pause gaps silent,
+   closing cue exact, call to action and spoken disclaimer verified
+   (waveform correlation vs the fresh outro clip; never claim a
+   transcription that was not done).
+10. Brand pronunciation: spoken form from config used in narration
+    scripts, display form on screen; grep recorded.
+11. Package evidence table + verdict mandatory. Missing evidence or
+    any FAIL stops delivery/upload/publish; publishing steps proceed
+    only on a recorded PASS, and rebuilds are re-gated in full.
