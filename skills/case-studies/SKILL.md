@@ -26,7 +26,7 @@ brand, subject or framework answers. Ask for:
    the written brand; narration scripts use the pronunciation form.
 2. **Subject area / topic** — chosen by the user, never preset. The
    user names the field the case studies cover (for example, a user
-   might choose "Cybersecurity with MITRE" — that is their choice to
+   might choose "Cybersecurity" — that is their choice to
    make; record exactly what they answer). Also: international or
    region-focused scope; sectors/eras to include or exclude; any
    incident allowed only as a normal episode rather than a local
@@ -56,7 +56,7 @@ brand, subject or framework answers. Ask for:
    Report any fallback use the same day.
 7. **Disclaimer wording** — research-based framing, not invalidating
    content because of how it was produced. Default on-screen:
-   `RESEARCHED FROM CITED SOURCES — PLEASE VERIFY THE INFORMATION`;
+   `RESEARCHED FROM CITED SOURCES • SUMMARISED BY AI — PLEASE VERIFY THE INFORMATION` (the 'summarised by AI' element is not optional: the framing is researched-from-sources, not invalidated-because-AI);
    spoken/caption equivalents set by the user.
 8. **Sting** — licensed royalty-free sting path + attribution line,
    or none. Never a copyrighted broadcast theme.
@@ -89,7 +89,11 @@ brand, subject or framework answers. Ask for:
   verified against source reporting (see `verify-framework-codes`);
   never infer a code from an organisation, victim, or product name
   alone. Omit unverified lines; never write "unmapped" in public
-  copy.
+  copy. Mapping is evidenced only: a code/phase is shown only when
+  source reporting describes behaviour matching the framework
+  publisher's entry for it (evidenced, framework-publisher-checked
+  mapping in the style of a NIST framework mapping); if the user
+  configured no framework at setup, no mapping lines appear at all.
 - **Title/thumbnail hook:** vague and impactful; do not spoil the
   exact figure or key number in title/first card if an in-video
   counter/reveal is the climax. Counters land, and text pulses,
@@ -107,9 +111,12 @@ brand, subject or framework answers. Ask for:
   measured clip duration plus a short silent pause. Reject TTS clips
   whose reported voice ID differs from requested (silent
   substitution is a failed attempt).
+- **Frame rate:** episodes encode at 30 fps and their vertical
+  Shorts at 30 fps; the value is config-pinned at setup and
+  verified with ffprobe in the gate below.
 - **Package per episode:** fact-check pack (claims table, hedges,
   framework audit), script, video, thumbnail, and a package file
-  with exact title, description (chapters, references, disclaimer,
+  with exact title, description (≤5,000 characters, counted and recorded in the package; chapters, references, disclaimer,
   sting attribution, hashtags), tags, and verification results.
 
 ## Produce-ahead queue (optional)
@@ -138,8 +145,8 @@ brand, subject or framework answers. Ask for:
 
 ## Verification gate (before queueing/releasing)
 
-- ffprobe: resolution/fps/duration as configured (e.g. 1920×1080,
-  ~8–10 minutes).
+- ffprobe: resolution/fps/duration as configured (episodes and
+  their vertical Shorts at 30 fps; e.g. 1920×1080, ~8–10 minutes).
 - User-review gate: watch through the rendered video as a viewer via
   frames extracted at 1fps across EVERY segment (contact sheets per
   segment, actually inspected; one frame per section is not enough —
@@ -178,9 +185,12 @@ Use `scripts/video_common.py`; do not re-implement these per build.
   only inside the containing sentence. Whole-section character-position
   estimates drift seconds and are banned. Phrase-exists and
   sorted-reveal asserts stay mandatory.
-- **Approved lockup only** (`draw_lockup`, parameters from config):
-  parent Bold, division Light single line tracking +0.15em, phi box,
-  flush-left. Never redraw the logo ad hoc per build.
+- **Approved lockup only** (`draw_lockup`): render the lockup
+  exclusively from the config-pinned parameters captured from the
+  user's approved sample at setup; never redraw or re-derive it
+  per build. The gate keeps the mechanic generic: the lockup is
+  used as-is and hash/compared against the approved sample
+  (checklist item 4).
 - **Overlap assert**: `assert_no_overlap(boxes, padding=8,
   canvas=(W,H))` over every badge/chip/card/source-bar box before
   rendering.
@@ -199,7 +209,7 @@ re-rendered and re-gated in full.
 
 1. Audio-sync source: sentence-level measured TTS only (interpolation
    inside the containing sentence); whole-section character-position
-   timing estimates banned (grep build script, zero hits);
+   timing estimates banned (grep the build script for `frac(` and any character-proportion timing helper: zero hits recorded; a timing helper that estimates a phrase position from character counts within a section is banned under any name);
    phrase-exists and sorted-reveal asserts recorded, no silent
    mid-section fallback.
 2. Counter sync: `assert_sync()` per counter; package lists target,
@@ -217,7 +227,7 @@ re-rendered and re-gated in full.
    the approved sample per placement and record the result.
 5. Overlap/clipping: `assert_no_overlap(boxes, padding=8,
    canvas=(W,H))` over every badge/chip/card/source-bar/header/
-   footer/disclaimer box on every card/slide before rendering;
+   footer/disclaimer box on every card/slide before rendering, output recorded in the package;
    content-bottom and text-fit asserted, never silently dropped;
    densest-card frames inspected.
 6. Source/disclaimer legibility at full resolution and phone-size
@@ -229,7 +239,7 @@ re-rendered and re-gated in full.
    a viewer: title length/case, vague hook (no spoiled figure),
    thumbnail legible at small size or failure recorded, caption
    structure, sources, chapters matching measured durations,
-   hashtags, music attribution. Short-form cuts gated separately.
+   hashtags, music attribution. Short-form cuts gated separately. On release day, also produce and publish one vertical short-form cut of the episode (vague hook, link to the full episode in its description, same disclaimer); the short is gated separately and is NEVER added to the case-studies playlist/collection, which holds full episodes only. A failed short does not block the episode release; retry it the next day. Corrections supersede the section they fix; dated fix appendices may narrate what changed but the canonical values live in exactly one place.
 9. Sting/outro/pauses measured: sting intro-only, pause gaps silent,
    closing cue exact, call to action and spoken disclaimer verified
    (waveform correlation vs the fresh outro clip; never claim a
@@ -262,6 +272,10 @@ as-of dating in caption or narration.
   caption/description and the spoken narration (spoken form: full
   month name). Other datings ("announced on…", "(reported Dec
   2014)", "as reported in…") do not satisfy this rule.
+- **Unsourced figures are excluded.** A figure with no identified
+  source in the fact-check pack must not be shown, counted or
+  narrated; it may enter the episode only once a source for it is
+  cited. No source = no figure, however plausible it looks.
 - **Enforcement.** Counters use `Counter(..., estimate=True,
   currency=...)` and render via `counter.display(t)`;
   `assert_sync()` fails an estimate counter lacking "~"/currency.
@@ -280,3 +294,5 @@ as-of dating in caption or narration.
   `pulse_peak_timestamp` and `pulse_peak_equals_land`, and
   `assert_sync()`, which scans for the peak). No figure table =
   FAIL = do not deliver/upload/publish.
+
+The two repo copies of this skill and of `scripts/video_common.py`'s case-study helpers must stay byte-identical in the sections they share; diff them at every sync.

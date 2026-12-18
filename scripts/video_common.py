@@ -281,25 +281,32 @@ def assert_no_overlap(boxes, padding=0.0, canvas=None):
     return True
 
 
-# Approved-lockup rendering: parameters come from config (brand,
-# division label, accent, fonts) and are then FIXED — never redraw the
-# logo ad hoc per build. Construction: parent Bold white with accent
-# hyphen/detail, tracking -0.01em; division Light, accent, tracking
-# +0.15em, single line, width-fitted (long labels stay smaller via
-# min(hierarchy ratio, width-fit)); phi box w x w/phi; ink gap
-# 0.25 x parent cap-height; flush-left, laid out by ink.
-PHI = 1.618033988749895
+# Approved-lockup rendering: render the lockup exclusively from the
+# config-pinned parameters captured from the user's approved sample
+# at setup; never redraw or re-derive it per build. The `geometry`
+# argument is that pinned parameter set — this module bakes in no
+# lockup geometry of its own. The verification gate hash/compares
+# the rendered lockup against the approved sample, per placement.
 
 
 def draw_lockup(img, x, y, w, parent, division, accent,
-                font_bold, font_light, parent_color=(255, 255, 255),
-                hierarchy_division=None):
-    """Draw the configured approved lockup into PIL image img.
-    parent e.g. "Brand-Name" (hyphen drawn in accent), division e.g.
-    "DIVISION LABEL". hierarchy_division: optional shorter reference
-    label whose width-fit size caps the division size (keeps long
-    division labels subordinate). Returns (w, h)."""
+                font_bold, font_light, geometry,
+                parent_color=(255, 255, 255), hierarchy_division=None):
+    """Draw the approved lockup into PIL image img using ONLY the
+    config-pinned `geometry` captured from the user's approved
+    sample at setup. Required geometry keys: `box_height` (lockup
+    box height in px at this width), `parent_tracking`,
+    `division_tracking`, and `ink_gap_ratio` (ink gap as a fraction
+    of the parent cap-height). parent e.g. "Brand-Name" (hyphen
+    drawn in accent), division e.g. "DIVISION LABEL".
+    hierarchy_division: optional shorter reference label whose
+    width-fit size caps the division size (keeps long division
+    labels subordinate). Returns (w, h)."""
     from PIL import Image, ImageDraw, ImageFont
+
+    for key in ("box_height", "parent_tracking", "division_tracking",
+                "ink_gap_ratio"):
+        assert key in geometry, f"lockup geometry missing pinned key {key!r}"
 
     def font(path, size):
         return ImageFont.truetype(path, max(8, int(round(size))))
@@ -333,10 +340,11 @@ def draw_lockup(img, x, y, w, parent, division, accent,
                 buf += ch
         if buf:
             segs.append((buf, font_bold, size, parent_color))
-        return (segs, -0.01)
+        return (segs, geometry["parent_tracking"])
 
     def division_line(size, text):
-        return ([(text, font_light, size, accent)], 0.15)
+        return ([(text, font_light, size, accent)],
+                geometry["division_tracking"])
 
     def fit(d, fn):
         lo, hi = 10.0, 500.0
@@ -364,10 +372,10 @@ def draw_lockup(img, x, y, w, parent, division, accent,
     d_box, d_layer = ink(division_line(s2, division))
     p_h, d_h = p_box[3] - p_box[1], d_box[3] - d_box[1]
     cap = d.textbbox((0, 0), "H", font=font(font_bold, s1))
-    gap = 0.25 * (cap[3] - cap[1])
-    h = int(round(w / PHI))
+    gap = geometry["ink_gap_ratio"] * (cap[3] - cap[1])
+    h = int(round(geometry["box_height"]))
     stack = p_h + gap + d_h
-    assert stack <= h, "lockup ink stack exceeds phi box"
+    assert stack <= h, "lockup ink stack exceeds pinned box height"
     pad_top = (h - stack) / 2.0
     p_crop = p_layer.crop(p_box)
     img.paste(p_crop, (int(round(x)), int(round(y + pad_top))), p_crop)
