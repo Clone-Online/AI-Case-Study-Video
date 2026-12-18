@@ -119,8 +119,18 @@ brand or topic answers. Ask for:
 
 - ffprobe: resolution/fps/duration as configured (e.g. 1920×1080,
   ~8–10 minutes).
-- Frame check per section: sources legible, claim chips, padding,
-  no clipping, disclaimer every slide.
+- User-review gate: watch through the rendered video as a viewer via
+  frames extracted at 1fps across EVERY segment (contact sheets per
+  segment, actually inspected; one frame per section is not enough —
+  it misses reveal-order glitches). Points must reveal in displayed
+  order with no gap-then-fill, overlap, clipping, flicker or blank
+  slide held too long; counters land/pulse when spoken; sources
+  legible, claim chips, padding, disclaimer every slide;
+  title/thumbnail/description read as a viewer. Any reveal timed to
+  a narration phrase must assert the phrase exists in the narration
+  text (never silently fall back to mid-segment timing), and reveal
+  times must assert sorted order. Record the gate result in the
+  episode package.
 - Silent pauses between sections at/below −50 dBFS.
 - Sting low under opening only; attribution in description.
 - Outro call to action actually spoken: waveform correlation
