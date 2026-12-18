@@ -218,3 +218,41 @@ re-rendered and re-gated in full.
 11. Package evidence table + verdict mandatory. Missing evidence or
     any FAIL stops delivery/upload/publish; publishing steps proceed
     only on a recorded PASS, and rebuilds are re-gated in full.
+
+## Figure rules — estimates and dated figures
+
+Two standing rules for every figure in an episode (counter, slide,
+thumbnail, caption, narration). They exist because a catalogue audit
+found estimate counters displayed bare and dated figures with no
+as-of dating in caption or narration.
+
+- **Estimates carry "~" + currency.** A figure that is an estimate
+  per its source (assessed, modelled, "about/approximately",
+  tallied-so-far, reported-but-unconfirmed) MUST display "~"
+  immediately before it everywhere it is shown, and money estimates
+  MUST carry their currency ("~US$100M", "~£1.9bn"). A bound marker
+  does not replace "~" ("~>19,000", "~<1,500", "~200+"); the word
+  "about/roughly" does not replace "~" either. Exact figures
+  (court-recorded counts, audited amounts, exact sums) carry NO "~".
+- **Dated figures carry "reported as of [date]" in caption AND
+  narration.** Any figure tied to a reporting date (a tally as of a
+  date, a quarter's results, a settlement/count announced on a date)
+  must carry "reported as of [date]" next to it in BOTH the
+  caption/description and the spoken narration (spoken form: full
+  month name). Other datings ("announced on…", "(reported Dec
+  2014)", "as reported in…") do not satisfy this rule.
+- **Enforcement.** Counters use `Counter(..., estimate=True,
+  currency=...)` and render via `counter.display(t)`;
+  `assert_sync()` fails an estimate counter lacking "~"/currency.
+  Slide/thumbnail estimate strings pass
+  `assert_estimate_display(display, currency)`. Register every
+  figure (label, display, estimate?, currency, dated?, as-of) and
+  run `check_figures(figures, caption_text, vo_text)` before
+  rendering; any violation stops the build.
+- **Gate evidence.** The package evidence table lists each figure:
+  label | displayed as | estimate? | Rule A PASS/N-A | dated? |
+  as-of in caption? | as-of in VO? | Rule B PASS/N-A — and for every
+  counter the pulse timestamp vs the phrase-end timestamp (the
+  pulse fires AT phrase end, when the counter lands, never at
+  phrase start; see `Counter.gate_evidence()`). No figure table =
+  FAIL = do not deliver/upload/publish.

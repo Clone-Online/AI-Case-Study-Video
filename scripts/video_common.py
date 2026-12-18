@@ -44,6 +44,18 @@ class Counter:
     phrase_start: float
     phrase_end: float
     max_count_secs: float = MAX_COUNT_SECS
+    estimate: bool = False
+    currency: str = ""
+    suffix: str = ""
+    decimals: int = 0
+
+    def display(self, t):
+        """On-screen value at t. Estimate figures (estimate=True) MUST
+        display "~" and, for money, their currency — see the figure
+        rules in the skill; assert_sync() enforces it."""
+        v = self.value(t)
+        num = f"{v:,.{self.decimals}f}" if self.decimals else f"{v:,.0f}"
+        return ("~" if self.estimate else "") + self.currency + num + self.suffix
 
     @property
     def count_start(self):
@@ -74,7 +86,94 @@ class Counter:
         assert self.fraction(self.phrase_end) == 1.0
         assert self.pulse(self.phrase_end - 0.01) == 0.0
         assert self.pulse(self.phrase_end) == 1.0
+        if self.estimate:
+            landed = self.display(self.phrase_end)
+            assert landed.startswith("~"), (
+                f"estimate counter display {landed!r} lacks '~'")
+            if self.currency:
+                assert self.currency in landed, (
+                    f"estimate money counter display {landed!r} lacks "
+                    f"currency {self.currency!r}")
         return True
+
+    def gate_evidence(self):
+        """Package evidence row: pulse timestamp vs phrase-end
+        timestamp (pulse fires AT phrase end, when the counter
+        lands — never at phrase start), plus the landed display."""
+        return {
+            "target": self.target,
+            "phrase_start": round(self.phrase_start, 3),
+            "phrase_end": round(self.phrase_end, 3),
+            "count_start": round(self.count_start, 3),
+            "fraction_at_phrase_start": round(self.fraction(self.phrase_start), 4),
+            "fraction_at_phrase_end": round(self.fraction(self.phrase_end), 4),
+            "pulse_timestamp": round(self.phrase_end, 3),
+            "pulse_at_phrase_end": self.pulse(self.phrase_end),
+            "pulse_before_land": self.pulse(self.phrase_end - 0.01),
+            "estimate": self.estimate,
+            "currency": self.currency,
+            "landed_display": self.display(self.phrase_end),
+        }
+
+
+def assert_estimate_display(display, currency=""):
+    """An estimate figure's display string MUST start with '~' and,
+    for money, contain its currency. Raises AssertionError otherwise."""
+    assert display.startswith("~"), (
+        f"estimate figure display {display!r} lacks '~'")
+    if currency:
+        assert currency in display, (
+            f"estimate money display {display!r} lacks currency {currency!r}")
+    return True
+
+
+_MONTHS = {
+    "jan": "january", "feb": "february", "mar": "march", "apr": "april",
+    "may": "may", "jun": "june", "jul": "july", "aug": "august",
+    "sep": "september", "sept": "september", "oct": "october",
+    "nov": "november", "dec": "december",
+}
+
+
+def _norm_dates(text):
+    out = text.lower()
+    for abbr, full in sorted(_MONTHS.items(), key=lambda kv: -len(kv[0])):
+        out = _re.sub(rf"\b{abbr}\b", full, out)
+    return out
+
+
+def check_figures(figures, caption_text, vo_text):
+    """Figure-rule gate. figures: dicts {label, display, estimate,
+    currency, dated, as_of}. Estimates must satisfy
+    assert_estimate_display(); dated figures must carry
+    "reported as of [as_of]" in BOTH caption_text and vo_text
+    (month abbreviations/full names normalised). Returns evidence
+    rows; raises AssertionError on the first violation."""
+    evidence = []
+    cap = _norm_dates(caption_text)
+    vo = _norm_dates(vo_text)
+    for f in figures:
+        row = {"label": f["label"], "display": f["display"],
+               "estimate": bool(f.get("estimate")),
+               "dated": bool(f.get("dated")), "as_of": f.get("as_of", "")}
+        if f.get("estimate"):
+            assert_estimate_display(f["display"], f.get("currency", ""))
+            row["rule_a"] = "PASS"
+        else:
+            row["rule_a"] = "N/A"
+        if f.get("dated"):
+            date = _norm_dates(f["as_of"])
+            assert "reported as of" in cap and date in cap, (
+                f"dated figure {f['label']!r}: caption lacks "
+                f"'reported as of {f['as_of']}'")
+            assert "reported as of" in vo and date in vo, (
+                f"dated figure {f['label']!r}: VO lacks "
+                f"'reported as of {f['as_of']}'")
+            row["rule_b"] = "PASS"
+        else:
+            row["rule_b"] = "N/A"
+        evidence.append(row)
+    return evidence
 
 
 _SENT_SPLIT = _re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\"“])")
