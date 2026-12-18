@@ -141,3 +141,27 @@ brand or topic answers. Ask for:
   framework codes verified; no "unmapped" in public copy.
 
 Thresholds/helpers: `scripts/video_common.py`.
+
+## Template timing, lockup and overlap guards
+
+Use `scripts/video_common.py`; do not re-implement these per build.
+
+- **Counters count only during the spoken number phrase** (`Counter`):
+  counting occupies the last min(phrase duration, 1.5s) of the phrase
+  window, value <10% at phrase start, lands exactly at phrase end,
+  pulse peaks at land; call `assert_sync()`. Never start counting at
+  card appearance and never use front-loaded ease-out — that shows
+  most of the figure before narration speaks it.
+- **Reveal timing from sentence-level measured TTS** (`SentenceTiming`):
+  synthesise per sentence, measure each clip with ffprobe, interpolate
+  only inside the containing sentence. Whole-section character-position
+  estimates drift seconds and are banned. Phrase-exists and
+  sorted-reveal asserts stay mandatory.
+- **Approved lockup only** (`draw_lockup`, parameters from config):
+  parent Bold, division Light single line tracking +0.15em, phi box,
+  flush-left. Never redraw the logo ad hoc per build.
+- **Overlap assert**: `assert_no_overlap(boxes, padding=8,
+  canvas=(W,H))` over every badge/chip/card/source-bar box before
+  rendering.
+- User-review gate addition: counter near-zero at phrase start and
+  landed+pulsing at phrase end; lockup matches the approved sample.
