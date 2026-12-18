@@ -86,6 +86,15 @@ class Counter:
         assert self.fraction(self.phrase_end) == 1.0
         assert self.pulse(self.phrase_end - 0.01) == 0.0
         assert self.pulse(self.phrase_end) == 1.0
+        # Pulse PEAK must equal land: an envelope that merely STARTS
+        # at land peaks ~0.46s late (a real fault found in production).
+        for dt in (0.02, 0.1, 0.23, 0.46):
+            assert self.pulse(self.phrase_end + dt) < 1.0, (
+                "pulse still at peak after land — late pulse")
+        scan = [self.phrase_end - 0.5 + i * 0.01 for i in range(141)]
+        peak_t = max(scan, key=self.pulse)
+        assert abs(peak_t - self.phrase_end) < 0.011, (
+            f"pulse peak at {peak_t:.2f}, not at land {self.phrase_end:.2f}")
         if self.estimate:
             landed = self.display(self.phrase_end)
             assert landed.startswith("~"), (
@@ -108,6 +117,12 @@ class Counter:
             "fraction_at_phrase_start": round(self.fraction(self.phrase_start), 4),
             "fraction_at_phrase_end": round(self.fraction(self.phrase_end), 4),
             "pulse_timestamp": round(self.phrase_end, 3),
+            "pulse_peak_timestamp": round(
+                max([self.phrase_end - 0.5 + i * 0.01 for i in range(141)],
+                    key=self.pulse), 3),
+            "pulse_peak_equals_land": abs(
+                max([self.phrase_end - 0.5 + i * 0.01 for i in range(141)],
+                    key=self.pulse) - self.phrase_end) < 0.011,
             "pulse_at_phrase_end": self.pulse(self.phrase_end),
             "pulse_before_land": self.pulse(self.phrase_end - 0.01),
             "estimate": self.estimate,
