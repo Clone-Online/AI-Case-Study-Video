@@ -6,9 +6,9 @@ Generic agent skill for producing long-form, academic case-study videos from a r
 
 - **case-studies** (`skills/case-studies/SKILL.md`) — fact-check each episode from primary/reliable sources, script and narrate it, render designed slides with per-slide citations and claim-type labels (confirmed / reported / analysis), timeline, framework mapping (using whichever framework you confirmed at setup — for example MITRE ATT&CK if that is the one you picked), root-cause analysis, lessons and discussion questions. Verify, then package title/description/chapters/references/thumbnail ready to publish.
 
-## Produce-ahead queue
+## Review-gated production
 
-Optionally build episodes in ranked order when idle, hold them unlisted/private, and release exactly one per day at a fixed time in strict ranked order — a year of videos ready in advance.
+Episodes are produced for USER REVIEW first, in strict ranked order. Only after the user clears an episode is its short version produced and the pair released — nothing is produced ahead beyond the pair awaiting review.
 
 ## Principles
 
